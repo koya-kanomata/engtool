@@ -1,0 +1,15 @@
+.local/
+.env*
+!.env.example
+node_modules/
+dist/
+target/
+*.log
+*.pem
+*.key
+secrets/
+backups/
+test-results/
+.attach_pid*
+.idea/
+.vscode/

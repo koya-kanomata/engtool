@@ -1,0 +1,108 @@
+.admin {
+  max-width: 64rem;
+  margin: auto;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.admin fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.admin nav,
+.admin .line {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-block: 0.7rem;
+  border-bottom: 1px solid #8886;
+}
+.admin .line {
+  justify-content: space-between;
+}
+.admin button[aria-pressed="true"] {
+  color: white;
+  background: #16629f;
+}
+.admin form,
+.admin dl div {
+  border: 1px solid #8886;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin-block: 0.8rem;
+}
+.admin label,
+.admin input:not([type="checkbox"]),
+.admin textarea {
+  display: block;
+  width: 100%;
+  margin-block: 0.6rem;
+}
+.admin input[type="checkbox"] {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.admin dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.5rem;
+}
+.admin dd {
+  font-size: 1.6rem;
+  margin: 0;
+  font-weight: bold;
+}
+.admin .scroll {
+  overflow: auto;
+  max-height: 24rem;
+}
+.admin table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+}
+.admin td,
+.admin th {
+  padding: 0.6rem;
+  text-align: right;
+  border-bottom: 1px solid #8886;
+}
+.admin summary {
+  padding-block: 1rem;
+  cursor: pointer;
+}
+main.admin {
+  box-sizing: border-box;
+  width: min(100%, 64rem);
+  min-width: 0;
+}
+.admin > fieldset,
+.admin section,
+.admin .scroll,
+.admin nav {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  width: 100%;
+}
+.admin > fieldset {
+  display: block;
+}
+.admin nav {
+  position: static;
+}
+.admin section > p {
+  display: block;
+  margin: 0.7rem 0;
+  color: inherit;
+}
+.admin .scroll {
+  contain: inline-size;
+}
+.admin input:not([type="checkbox"]),
+.admin textarea {
+  min-width: 0;
+  max-width: 100%;
+}

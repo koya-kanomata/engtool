@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+if docker compose version >/dev/null 2>&1; then
+  set -- docker compose -f compose.yaml -f compose.dev.yaml "$@"
+else
+  set -- "$PWD/.local/usr/libexec/docker/cli-plugins/docker-compose" -f compose.yaml -f compose.dev.yaml "$@"
+fi
+if docker info >/dev/null 2>&1; then
+  exec "$@"
+fi
+exec sudo -u "$(id -un)" -g docker "$@"

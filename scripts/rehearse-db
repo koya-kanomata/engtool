@@ -1,0 +1,43 @@
+#!/bin/sh
+# 空の隔離コンテナのみを対象とする。既存のDB・ボリュームには接続しない。
+set -eu
+cd "$(dirname "$0")/.."
+id=$(docker run --rm -d --network none --user postgres --cap-drop ALL --security-opt no-new-privileges \
+  --tmpfs /var/lib/postgresql:rw,uid=70,gid=70,size=512m \
+  -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18-alpine -c listen_addresses='')
+trap 'docker stop "$id" >/dev/null' EXIT
+i=0
+until docker exec "$id" sh -c 'test "$(cat /proc/1/comm)" = postgres && pg_isready -U postgres' >/dev/null; do
+  i=$((i+1)); test "$i" -lt 45 || exit 1; sleep 1
+done
+psql_test(){ docker exec -i "$id" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d "$1"; }
+psql_test postgres <<'SQL'
+CREATE ROLE et_app;
+CREATE ROLE et_migrator;
+CREATE SCHEMA app AUTHORIZATION et_migrator;
+GRANT USAGE ON SCHEMA app TO et_app;
+CREATE DATABASE restored;
+SQL
+for sql in backend/src/main/resources/db/migration/V*.sql; do
+  { echo 'SET ROLE et_migrator; SET search_path=app;'; cat "$sql"; } | psql_test postgres
+done
+psql_test postgres <<'SQL'
+SET ROLE et_app;
+SET search_path=app;
+INSERT INTO anonymous_users DEFAULT VALUES RETURNING id AS uid \gset
+INSERT INTO page_views(anonymous_user_id,page) VALUES(:'uid','home');
+INSERT INTO tool_usage_events(anonymous_user_id,tool_id,duration_ms,success) SELECT :'uid',id,5,true FROM tools WHERE slug='cron';
+INSERT INTO announcements(title,content) VALUES('test','fixture');
+UPDATE categories SET display_order=10 WHERE slug='network';
+UPDATE retention_settings SET days=90;
+SQL
+docker exec "$id" pg_dump -U postgres -Fc -f /tmp/synthetic.dump postgres
+docker exec "$id" pg_restore -U postgres --exit-on-error -d restored /tmp/synthetic.dump
+counts=$(psql_test restored <<'SQL'
+SET ROLE et_app;
+SET search_path=app;
+SELECT (SELECT count(*) FROM tools),(SELECT count(*) FROM page_views JOIN tool_usage_events USING(anonymous_user_id)),(SELECT count(*) FROM announcements),(SELECT days FROM retention_settings);
+SQL
+)
+test "$counts" = '17|1|1|90'
+echo "PostgreSQL 18 restore OK $counts"

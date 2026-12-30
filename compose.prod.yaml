@@ -1,0 +1,37 @@
+name: engineer-tools-prod
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password, migration_password, app_password]
+  migrate:
+    image: engineer-tools-api:prod
+    secrets: [migration_password]
+  backend:
+    image: engineer-tools-api:prod
+    networks:
+      egress: {}
+      application: {ipv4_address: 172.30.246.4}
+    environment:
+      PTR_ENABLED: "true"
+      PROXY_TRUSTED: "172.30.246.2"
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+    secrets: [app_password]
+  nginx:
+    networks:
+      application: {ipv4_address: 172.30.246.2}
+      edge: {ipv4_address: 172.30.248.2}
+    volumes:
+      - ./infrastructure/nginx/tunnel.conf:/etc/nginx/trusted/tunnel.conf:ro
+networks:
+  application:
+    ipam:
+      config: !override [{subnet: 172.30.246.0/28}]
+  egress: {}
+  edge:
+    ipam:
+      config: [{subnet: 172.30.248.0/28}]
+secrets:
+  postgres_password: {file: ./secrets/postgres_password}
+  migration_password: {file: ./secrets/migration_password}
+  app_password: {file: ./secrets/app_password}

@@ -1,0 +1,31 @@
+spring:
+  application.name: engineer-tools
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:postgres}:5432/engineer_tools?currentSchema=app
+    username: et_app
+    password: ${app_password:}
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 3000
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+    properties.hibernate.jdbc.time_zone: UTC
+  flyway.enabled: false
+server:
+  error.include-message: never
+  tomcat.accesslog.enabled: false
+management.endpoints.web.exposure.include: health
+
+---
+server:
+  servlet:
+    session:
+      timeout: 20m
+      tracking-modes: cookie
+      cookie:
+        name: ET_ADMIN
+        path: /api/v1/admin
+        secure: true
+        http-only: true
+        same-site: strict
